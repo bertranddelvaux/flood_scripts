@@ -1,0 +1,51 @@
+digraph INT {
+  graph [rankdir=TB, fontname="Helvetica", fontsize=13, nodesep=0.25, ranksep=0.4, pad=0.2, newrank=true,
+         label="How the new flood event definition plugs into the existing codebase", labelloc=t];
+  node  [fontname="Helvetica", fontsize=10, shape=box, style="rounded,filled", fillcolor="#f4f6f8", color="#8a8984"];
+  edge  [fontname="Helvetica", fontsize=9, color="#52514e"];
+
+  subgraph cluster_legacy {
+    label="Existing pipeline (unchanged by default)"; style="rounded,dashed"; color="#8a8984"; fontsize=11;
+    sftp [label="utils/sftp.py\nJBA download"];
+    tif  [label="utils/tif.py\nensemble agreement\n-> day-0 depth.tif"];
+    pipe [label="scripts/pipeline.py\nprocess_pipeline()\nlegacy country events"];
+    geo  [label="GeoServer / SFTP\npublication"];
+  }
+  sftp -> tif -> pipe -> geo;
+
+  hook [label="run_new_event_definition()\n--event_definition A, B, C or D (default: legacy)\nerrors caught: never stops the legacy run", fillcolor="#fff4e0", color="#eda100"];
+
+  subgraph cluster_events {
+    label="New package events/  (separate, testable)"; style="rounded"; color="#2a78d6"; fontsize=11;
+    runner  [label="runner.py\nupdate_from_depth_tif()\nload state -> 1 day -> save"];
+    tracker [label="tracker.py\nEventTracker + Event\nopen / continue / merge / close", fillcolor="#e8f0fb", color="#2a78d6"];
+    spatial [label="spatial.py\ncluster():\nscenarios A/B/C/D"];
+    config  [label="config.py\nEventDefinitionConfig\nscenario, 0.25 deg,\nbasin level, gap, TC"];
+    grid    [label="grid.py\nCountryGrid\ncountry split,\n0.01 deg grid, admin"];
+    basins  [label="basins.py\nBasinRaster\n(HydroBASINS)"];
+    tcm     [label="tc.py\nStorm, swath\n(IBTrACS)"];
+    rainm   [label="rain.py\nrain cells\n(CHIRPS, phase 2)"];
+  }
+
+  subgraph cluster_tools {
+    label="Offline tools"; style="rounded,dashed"; color="#8a8984"; fontsize=11;
+    validate [label="scripts/validate_events.py\nscore A/B/C against\nfield_events.yaml"];
+    rebuild  [label="scripts/rebuild_events.py\nreplay a date range"];
+    tests    [label="tests/\nunit tests"];
+  }
+
+  outj [label="data_events_v2/<scenario>/<iso>/\n<iso>_events.json\nlabels/*.tif, tc_swath/*.tif\n<event_id>_max_band.tif", shape=folder, fillcolor="#eef8f3", color="#1baf7a"];
+
+  pipe -> hook [label=" day 0 only"];
+  hook -> runner;
+  validate -> rebuild [style=dashed];
+  rebuild -> runner [style=dashed];
+  runner -> tracker;
+  tracker -> spatial;
+  tracker -> outj;
+  tracker -> {config grid basins tcm rainm} [arrowhead=none, style=dashed, label=""];
+  tests -> tracker [style=dotted];
+
+  {rank=same; runner; validate; rebuild}
+  {rank=same; tracker; spatial; outj; tests}
+}

@@ -1,0 +1,31 @@
+digraph FED {
+  graph [rankdir=TB, fontname="Helvetica", fontsize=11, nodesep=0.35, ranksep=0.32, pad=0.2, bgcolor="white",
+         label="New flood event definition: daily decision flow (one country, one day)", labelloc=t, fontsize=13];
+  node  [fontname="Helvetica", fontsize=10, shape=box, style="rounded,filled", fillcolor="#f4f6f8", color="#8a8984", margin="0.15,0.06"];
+  edge  [fontname="Helvetica", fontsize=9, color="#52514e"];
+
+  input   [label="JBA day-0 depth map (ensemble agreement)\n~30 m pixels, depth bands", fillcolor="#e8f0fb", color="#2a78d6"];
+  split   [label="1. Country split (always first)\nclip to the country: one event set per country"];
+  trigger [label="2. Trigger: any non-null pixel (band >= 1)\naggregated on a 0.01 degree working grid"];
+  close   [label="Close open events not seen for more than\nmax_gap_days (1 dry day allowed)"];
+  tcq     [label="3. Tropical cyclone nearby?\nIBTrACS track within 0.25 degrees of flooded\ncells during the last 3 days", shape=diamond, style="filled", fillcolor="#fff4e0", color="#eda100"];
+  tc      [label="Cells inside the storm swath\n(R34 radius, or 150 km fallback)\n-> TC event  <ISO>_TC_<NAME>_<YYYYMMDD>", fillcolor="#fff4e0", color="#eda100"];
+  rain    [label="4. Rainfall case: group the remaining cells\nwith the selected scenario"];
+  scen    [label="A: same HydroBASINS basin\nB: cells closer than 0.25 degrees\nC (default): basin first, then 0.25 degrees\nD (phase 2): same rain cell (CHIRPS)", shape=note, fillcolor="#eef8f3", color="#1baf7a"];
+  linkq   [label="5. Linked to an open event's\nfootprint of the last 2 days?", shape=diamond, style="filled", fillcolor="#fff4e0", color="#eda100"];
+  cont    [label="Continue that event\n(linked to several: merge them,\nTC event first, then the oldest)"];
+  new     [label="Open a new event\n<ISO>_<MAIN_BAS>_<YYYYMMDD>\n(MAIN_BAS = dominant HydroBASINS basin)"];
+  out     [label="6. Save state and outputs\n<ISO>_events.json (config, events, HYBAS_IDs, admin units, merge log)\ndaily label GeoTIFF, TC swath, max-depth GeoTIFF per event", fillcolor="#e8f0fb", color="#2a78d6"];
+
+  input -> split -> trigger -> close -> tcq;
+  tcq -> tc   [label=" yes"];
+  tcq -> rain [label=" no / cells left"];
+  tc -> rain  [label=" remaining cells", style=dashed];
+  scen -> rain [style=dotted, arrowhead=none];
+  rain -> linkq;
+  linkq -> cont [label=" yes"];
+  linkq -> new  [label=" no"];
+  tc -> out; cont -> out; new -> out;
+  {rank=same; rain; scen}
+  {rank=same; cont; new}
+}
