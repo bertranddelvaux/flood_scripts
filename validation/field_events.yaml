@@ -1,0 +1,230 @@
+# Field-reported flood events used to compare scenarios A / B / C (/ D) with what people experienced on the ground.
+#
+# For each case:
+#   replay          date range fed to the tracker (padded around the reported dates)
+#   reported.start/end    dates of the event as reported by humanitarian / national sources
+#   reported.expected_events  number of distinct flood events the field reports for that country and window
+#   reported.admin_level / areas  affected admin units as reported (names as in countries/{iso}_adm_shapefile.zip)
+#   reported.storm  IBTrACS name when the field attributes the flood to a tropical cyclone
+#   areas_complete  false when the sources found only list part of the affected areas (recall is then a lower bound
+#                   and precision is not meaningful)
+#   what_it_tests   which part of the definition the case stresses
+#
+# Sources were collected in Nov 2026; figures vary between sources and should be re-checked against the latest
+# OCHA / national disaster agency reports before drawing conclusions.
+
+cases:
+
+  - id: freddy_mwi
+    title: Tropical Cyclone Freddy - southern Malawi floods and landslides
+    country: mwi
+    replay: [2023-03-01, 2023-04-10]
+    reported:
+      start: 2023-03-12
+      end: 2023-03-31
+      kind: tc
+      storm: FREDDY
+      expected_events: 1
+      admin_level: ADM2
+      areas: [Balaka, Blantyre, Chikwawa, Chiradzulu, Machinga, Mangochi, Mulanje, Mwanza, Neno, Nsanje, Phalombe, Thyolo, Zomba]
+    areas_complete: true
+    what_it_tests: TC override (rain far inland from the track), cross-border split with Mozambique
+    sources:
+      - https://global-flood.emergency.copernicus.eu/news/133-glofas-bulletin-article-april-2023
+      - https://reliefweb.int/report/malawi/southern-africa-snapshot-tropical-cyclone-freddys-impact-february-march-2023
+      - https://www.npr.org/2023/03/14/1163380089/cyclone-freddy-malawi-mozambique-flooding-mudslides
+
+  - id: freddy_moz
+    title: Tropical Cyclone Freddy - Mozambique (landfalls 24 Feb near Vilankulo and 11 Mar near Quelimane)
+    country: moz
+    replay: [2023-02-15, 2023-04-10]
+    reported:
+      start: 2023-02-24
+      end: 2023-03-31
+      kind: tc
+      storm: FREDDY
+      expected_events: 1     # one disaster in the field, although 2 landfalls 15 days apart -> key question
+      admin_level: ADM1
+      areas: [Inhambane, Zambezia]
+    areas_complete: false
+    what_it_tests: one TC with two landfalls - one event or two? cross-border split with Malawi
+    sources:
+      - https://webarchive.archive.unhcr.org/20230321170929mp_/https://reliefweb.int/report/mozambique/southern-africa-tropical-cyclone-freddy-flash-update-no-7-14-march-2023
+      - https://reliefweb.int/report/mozambique/mozambique-floods-and-tropical-cyclone-freddy-operational-update-mdrmz020-0
+
+  - id: gamane_mdg
+    title: Tropical Cyclone Gamane - northern Madagascar
+    country: mdg
+    replay: [2024-03-20, 2024-04-15]
+    reported:
+      start: 2024-03-27
+      end: 2024-04-05
+      kind: tc
+      storm: GAMANE
+      expected_events: 1
+      admin_level: ADM1
+      areas: [Sava, Diana, Analanjirofo, Sofia]
+    areas_complete: true
+    what_it_tests: TC swath crossing many small coastal basins (A/C would fragment it without the TC override)
+    sources:
+      - https://reliefweb.int/report/madagascar/madagascar-tropical-cyclone-gamane-flash-update-no-3-02-may-2024
+      - https://www.acaps.org/fileadmin/Data_Product/Main_media/20240405_ACAPS_briefing_note_Madagascar_cyclone_Gamane.pdf
+      - https://crisis24.garda.com/alerts/2024/03/madagascar-tropical-depression-gamane-tracking-southeastward-over-sofia-region-as-of-early-march-29-update-6
+
+  - id: chido_moz
+    title: Tropical Cyclone Chido - northern Mozambique
+    country: moz
+    replay: [2024-12-08, 2024-12-31]
+    reported:
+      start: 2024-12-15
+      end: 2024-12-25
+      kind: tc
+      storm: CHIDO
+      expected_events: 1
+      admin_level: ADM1
+      areas: [Cabo Delgado, Nampula, Niassa]
+    areas_complete: true
+    what_it_tests: TC event; must stay distinct from Dikeledi four weeks later
+    sources:
+      - https://reliefweb.int/report/mozambique/southern-africa-tropical-cyclone-chido-flash-update-no-4-16-december-2024
+      - https://www.unhcr.org/sites/default/files/2025-02/Cyclone%20Chido%20Flash%20Appeal%20_%20Final%2020250131.pdf
+
+  - id: dikeledi_moz
+    title: Tropical Cyclone Dikeledi - Nampula, Mozambique
+    country: moz
+    replay: [2025-01-06, 2025-01-31]
+    reported:
+      start: 2025-01-13
+      end: 2025-01-25
+      kind: tc
+      storm: DIKELEDI
+      expected_events: 1
+      admin_level: ADM1
+      areas: [Nampula]
+    areas_complete: false
+    what_it_tests: second TC on the same area within a month -> separate event
+    sources:
+      - https://reliefweb.int/report/mozambique/unicef-mozambique-flash-update-no-3-cyclones-chido-and-dikeledi-13-january-2025
+
+  - id: jude_moz
+    title: Tropical Cyclone Jude - Mozambique
+    country: moz
+    replay: [2025-03-03, 2025-03-31]
+    reported:
+      start: 2025-03-10
+      end: 2025-03-25
+      kind: tc
+      storm: JUDE
+      expected_events: 1
+      admin_level: ADM1
+      areas: [Nampula, Cabo Delgado, Inhambane, Niassa, Sofala, Tete, Zambezia]
+    areas_complete: true
+    what_it_tests: large TC footprint over 7 provinces and many basins -> one event
+    sources:
+      - https://reliefweb.int/report/mozambique/mozambique-2025-tropical-cyclones-chido-dikeledi-and-jude-humanitarian-response-30-april-2025
+      - https://reliefweb.int/disaster/tc-2025-000027-moz
+
+  - id: akosombo_gha
+    title: Akosombo / Kpong dam spillage - Lower Volta, Ghana
+    country: gha
+    replay: [2023-09-05, 2023-11-15]
+    reported:
+      start: 2023-09-15
+      end: 2023-10-30
+      kind: rain
+      expected_events: 1
+      admin_level: ADM2
+      areas: [North Tongu, Central Tongu, South Tongu, Anloga, Keta Municipal, Asuogyaman, Shai Osudoku]
+    areas_complete: true
+    what_it_tests: long riverine event in one basin; must not fragment (1-day gap rule) nor merge with unrelated floods elsewhere
+    sources:
+      - https://en.wikipedia.org/wiki/2023_Akosombo_dam_spillage_flood
+      - https://go-api.ifrc.org/api/downloadfile/85720/MDRGH018dfr
+      - https://www.myjoyonline.com/vra-ends-spillage-of-akosombo-dam/
+
+  - id: south_moz_2026
+    title: Southern Mozambique floods (Limpopo, Incomati, Umbeluzi, Save, Buzi), January 2026
+    country: moz
+    replay: [2026-01-05, 2026-02-15]
+    reported:
+      start: 2026-01-12
+      end: 2026-02-05
+      kind: rain
+      expected_events: 1     # reported as ONE national flood disaster across several river systems
+      admin_level: ADM1
+      areas: [Gaza, Maputo, Sofala, Inhambane]
+    areas_complete: true
+    what_it_tests: key A vs B case - one weather system flooding several basins (A/C split it, B/D may keep it whole)
+    sources:
+      - https://reliefweb.int/report/mozambique/mozambique-heavy-rains-and-flooding-flash-update-3-21-january-2026
+      - https://reliefweb.int/report/mozambique/mozambique-severe-weather-and-floods-update-dg-echo-jrc-government-mozambique-echo-daily-flash-18-january-2026
+      - https://www.aljazeera.com/news/2026/1/17/floods-kill-more-than-100-across-southern-africa-as-rains-intensify
+
+  - id: lome_tgo_2024
+    title: Lome urban floods, 22 and 25 May 2024
+    country: tgo
+    replay: [2024-05-15, 2024-06-05]
+    reported:
+      start: 2024-05-22
+      end: 2024-05-26
+      kind: rain
+      expected_events: 1     # one flooding episode in the field; 2 rain spikes 3 days apart -> 1-day gap rule gives 2
+      admin_level: ADM2
+      areas: [Golfe, Lomé Commune, Agoè-Nyivé]
+    areas_complete: true
+    what_it_tests: temporal rule (max_gap_days) on pluvial urban floods
+    sources:
+      - https://fews.net/west-africa/togo/remote-monitoring-report/june-2024
+      - https://crisis24.garda.com/alerts/2024/05/togo-disruptions-due-to-flooding-ongoing-across-parts-of-lome-as-of-late-may-25
+
+  - id: abidjan_civ_2024
+    title: Abidjan floods and landslides, June 2024 (24 deaths)
+    country: civ
+    replay: [2024-06-01, 2024-06-30]
+    reported:
+      start: 2024-06-10
+      end: 2024-06-20
+      kind: rain
+      expected_events: 1
+      admin_level: ADM2
+      areas: ["District Autonome d'Abidjan"]
+    areas_complete: true
+    what_it_tests: small pluvial urban event - is it detected at all by JBA at 30 m? (dates approximate)
+    sources:
+      - https://abcnews.go.com/International/wireStory/24-killed-flooding-landslides-after-days-heavy-rains-111395107
+      - https://africanews.com/2024/06/25/at-least-24-killed-by-flooding-landslides-after-heavy-rains-in-ivory-coast//
+
+  - id: gulf_guinea_gha_2026
+    title: Ghana June 2026 floods - Central Region (19-23 June) then Greater Accra (29 June)
+    country: gha
+    replay: [2026-06-12, 2026-07-08]
+    reported:
+      start: 2026-06-19
+      end: 2026-06-30
+      kind: rain
+      expected_events: 2     # two episodes reported separately by NADMO (Central Region, then Accra)
+      admin_level: ADM1
+      areas: [Central, Greater Accra]
+    areas_complete: false
+    what_it_tests: same weather system as Abidjan (country split) and two nearby coastal episodes 6 days apart
+    sources:
+      - https://www.myjoyonline.com/heavy-rains-58-houses-collapsed-18-people-died-in-cape-coast-muntaka/
+      - https://www.myjoyonline.com/flood-disaster-death-toll-hits-34-nadmo/
+      - https://www.aljazeera.com/amp/news/2026/6/30/heavy-rainfall-kills-dozens-in-ghana-ivory-coast
+
+  - id: gulf_guinea_civ_2026
+    title: Abidjan floods, late June 2026 (Attecoube)
+    country: civ
+    replay: [2026-06-15, 2026-07-08]
+    reported:
+      start: 2026-06-26
+      end: 2026-07-01
+      kind: rain
+      expected_events: 1
+      admin_level: ADM2
+      areas: ["District Autonome d'Abidjan"]
+    areas_complete: true
+    what_it_tests: country split of a cross-border weather system (dates approximate)
+    sources:
+      - https://www.africanews.com/amp/2026/07/02/floods-kill-59-in-ivory-coast-since-mid-may-government/
+      - https://fr.allafrica.com/stories/202606300211.html

@@ -158,6 +158,22 @@ def process_files_include_exclude(
     return success, empty, bbox, max_band_value
 
 
+def run_new_event_definition(country: str, buffer_path: str, year: str, month: str, day: str, scenario: str) -> None:
+    """
+    Feed the day-0 depth map to the new event definition (events/). Never interrupts the legacy pipeline.
+    """
+    try:
+        from events.runner import update_from_depth_tif
+        tag = f'fe{year}{month}{day}T0000Z_rd{year}{month}{day}'
+        depth = [f for f in os.listdir(buffer_path) if tag in f and f.endswith('depth.tif')]
+        if not depth:
+            print(f'\t\t\t\033[33m[events v2] no day-0 depth map found for {tag}\033[0m')
+            return
+        update_from_depth_tif(country, f'{year}{month}{day}', os.path.join(buffer_path, sorted(depth)[-1]), scenario)
+    except Exception as e:  # the new definition must never break the legacy pipeline
+        print(f'\t\t\t\033[31m[events v2] failed: {type(e).__name__}: {e}\033[0m')
+
+
 def process_pipeline(
         start_date: str = None,
         end_date: str = None,
@@ -169,6 +185,7 @@ def process_pipeline(
         geoserver: bool = False,
         geo_client: GeoServerClient | None = None,
         trigger_band_value: int = TRIGGER_BAND_VALUE,
+        event_definition: str = 'legacy',
 ) -> None:
     """
     Process pipeline
@@ -286,6 +303,10 @@ def process_pipeline(
 
                         # above threshold
                         above_threshold = max_band_value >= trigger_band_value
+
+                        # new flood event definition (runs alongside the legacy logic, see events/)
+                        if i_day == 0 and event_definition != 'legacy':
+                            run_new_event_definition(country, tmp_path, year, month, day, event_definition)
 
                         if success:
                             print(f'(\033[1mday {i_day}\033[0m)')
@@ -719,7 +740,8 @@ def process_pipeline_historic(
         to_epsg_3857: bool = True,
         geoserver: bool = False,
         geo_client: GeoServerClient | None = None,
-        depth_band_trigger: int = 5
+        depth_band_trigger: int = 5,
+        event_definition: str = 'legacy',
 ) -> None:
     """
     Process the pipeline for historic data
@@ -825,7 +847,8 @@ def process_pipeline_historic(
             list_countries=[country],
             geoserver=geoserver,
             geo_client=geo_client,
-            trigger_band_value=depth_band_trigger
+            trigger_band_value=depth_band_trigger,
+            event_definition=event_definition,
         )
 
         # update json latest date
@@ -860,6 +883,10 @@ if __name__ == "__main__":
     parser.add_argument('-t', '--n_days_since_last_threshold', help='Number of days since last threshold', type=int, default=N_DAYS_SINCE_LAST_THRESHOLD)
     parser.add_argument('-at', '--agreement_threshold', help='Agreement threshold', type=float, default=AGREEMENT_THRESHOLD)
     parser.add_argument('-m', '--max_days_missing_data', help='Max days missing data', type=int, default=MAX_DAYS_MISSING_DATA)
+    parser.add_argument('-ed', '--event_definition', help='Flood event definition: legacy (country-level, default) '
+                        'or a scenario of the new definition (A=basin, B=0.25 deg, C=basin then 0.25 deg, D=rain), '
+                        'computed in addition to legacy and written to data_events_v2/', type=str, default='legacy',
+                        choices=['legacy', 'A', 'B', 'C', 'D'])
     parser.add_argument('--missing_data', help='Generate JSON with missing data information', type=str, default=None)
     args = parser.parse_args()
 
@@ -908,7 +935,8 @@ if __name__ == "__main__":
             list_countries=args.list_countries,
             geoserver=args.geoserver,
             geo_client=geo_client,
-            trigger_band_value=args.depth_band_trigger
+            trigger_band_value=args.depth_band_trigger,
+            event_definition=args.event_definition,
         )
     else:
         if args.to_now:
@@ -930,7 +958,8 @@ if __name__ == "__main__":
             list_countries=args.list_countries,
             geoserver=args.geoserver,
             geo_client=geo_client,
-            depth_band_trigger=args.depth_band_trigger
+            depth_band_trigger=args.depth_band_trigger,
+            event_definition=args.event_definition,
         )
 
         for i in range(n_days_to_run-1):
@@ -941,5 +970,6 @@ if __name__ == "__main__":
                 list_countries=args.list_countries,
                 geoserver=args.geoserver,
                 geo_client=geo_client,
-                depth_band_trigger=args.depth_band_trigger
+                depth_band_trigger=args.depth_band_trigger,
+                event_definition=args.event_definition,
             )
