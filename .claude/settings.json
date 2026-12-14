@@ -1,0 +1,22 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(**/id_rsa*)",
+      "Read(**/*.ppk)",
+      "Read(./.venv_py312_old/**)"
+    ]
+  },
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/check.sh",
+            "timeout": 120
+          }
+        ]
+      }
+    ]
+  }
+}
