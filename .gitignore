@@ -2,3 +2,4 @@ graphify-out/
 .obsidian-vault/
 data_events_v2/
 validation/results/
+.env
