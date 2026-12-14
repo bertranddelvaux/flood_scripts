@@ -586,10 +586,10 @@ def process_pipeline(
 
                                     print(f'\t\t\t\t\t\033[34m⮑\033[35m{" (uploaded to geoserver)" if geoserver and upload_success else ""}\033[0m: \033[32m{max_depth_file}\033[0m ')
 
-                                # copy the impact file
+                                # copy the impact files of the current run date only
                                 impact_files = [os.path.join(DATA_FOLDER, country, IMPACTS_FOLDER, f) for f in
                                                 os.listdir(os.path.join(DATA_FOLDER, country, IMPACTS_FOLDER)) if
-                                                f'rd{year}{month}{day}' in f and '.csv' in f or '.geojson' in f or '.tif' in f]
+                                                f'rd{year}{month}{day}' in f and f.endswith(('.csv', '.geojson', '.tif'))]
                                 for impact_file in impact_files:
                                     shutil.copy(impact_file,
                                                 os.path.join(json_path_event, os.path.basename(impact_file)))
