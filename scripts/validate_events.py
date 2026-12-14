@@ -154,7 +154,9 @@ def main():
             rows.append(row)
 
     os.makedirs(RESULTS_FOLDER, exist_ok=True)
-    stamp = dt.datetime.now().strftime('%Y%m%d_%H%M%S')
+    # settings in the name: two runs finishing in the same second must not overwrite each other
+    stamp = (f'{dt.datetime.now():%Y%m%d_%H%M%S}_{"".join(a.scenarios)}'
+             f'_L{a.hybas_level}_sep{a.separation_deg:g}_gap{a.max_gap_days}_min{a.min_event_cells}')
     cols = ['case', 'country', 'scenario', 'status', 'coverage', 'expected', 'n_matched', 'count_error',
             'temporal_iou', 'area_recall', 'area_precision', 'storm_ok', 'noise_events', 'matched_ids']
     csv_path = os.path.join(RESULTS_FOLDER, f'validation_{stamp}.csv')
