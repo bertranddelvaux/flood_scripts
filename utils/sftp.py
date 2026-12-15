@@ -104,6 +104,10 @@ def download_pipeline(
                         list_files = [tif.filename for tif in sftp.listdir_attr(path_sftp) if
                                       include_str_day in tif.filename and include_str in tif.filename and exclude_str not in tif.filename]
 
+                        # the day folder can exist without its day-0 raster (e.g. 2026-04-11): same as a missing day
+                        if i_day == 0 and not list_files:
+                            raise FileNotFoundError(f'No raster for {include_str_day} in {path_sftp}')
+
                         # download files to temp folder
                         print(f'\t\t\tDownloading {len(list_files)} from the sftp server ({colorize_text(include_str_day, "bold")}) ... ', end='')
                         try:

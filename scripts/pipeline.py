@@ -722,9 +722,9 @@ def process_pipeline_historic(
         depth_band_trigger: int = 5
 ) -> None:
     """
-    Process the pipeline for historic data
-    :param start_date:
-    :param end_date:
+    Process the next day of historic data, for each country
+    :param start_date: first day to process. Days up to the latest one in latest_date.json are never redone
+    :param end_date: last day allowed (no limit if None)
     :param n_days:
     :param list_countries:
     :param to_epsg_3857:
@@ -739,50 +739,37 @@ def process_pipeline_historic(
         json_file = 'latest_date.json'
         path_latest_date = os.path.join(DATA_FOLDER, country, 'latest_date.json')
 
-        # allow to start the historic data collection from a specific date
-        if start_date is not None:
-            latest_date = [start_date]
-        else:
-            latest_date = []
-
-        json_dict = {
-            'latest_date': latest_date
-        }
-
         json_dict = createJSONifNotExists(
             json_path=json_path,
             json_file=json_file,
-            json_dict=json_dict
+            json_dict={'latest_date': []}
         )
 
         if json_dict['latest_date'] == []:
-            latest_date = None
             print(f'\n\033[95mNo files in buffer folder\033[0m')
 
-            start_date = HISTORICAL_STARTING_DATES[country]  # first date of data collection from JBA's sftp
-            end_date = HISTORICAL_STARTING_DATES[country]
+            # first date of data collection from JBA's sftp, unless a start date is given
+            run_date = start_date or HISTORICAL_STARTING_DATES[country]
 
         else:
 
             latest_date = json_dict['latest_date'][0]
             print(f'\n\033[95mLatest date in buffer folder: {latest_date}\033[0m')
 
-            # download data from sftp and run pipeline from the next day, for 1 day and 1 day of forecast (n_days=1)
-            year, month, day = latest_date.split('_')
-            if start_date:
-                inc_days = 0
-            else:
-                inc_days = 1
-            year_n, month_n, day_n = increment_day(year, month, day, inc_days)
-            start_date = f'{year_n}_{month_n}_{day_n}'
-            end_date = f'{year_n}_{month_n}_{day_n}'
+            # run the pipeline from the next day, for 1 day and 1 day of forecast (n_days=1)
+            run_date = '_'.join(increment_day(*latest_date.split('_'), 1))
+
+            # a later start date skips days; an earlier one is ignored (a day processed twice is counted twice)
+            if start_date is not None and start_date > run_date:
+                print(colorize_text(f'Skipping from {run_date} to {start_date} (start date)', 'red'))
+                run_date = start_date
 
         days_missing_data = 0
 
-        while days_missing_data <= max_days_missing_data:
+        while days_missing_data <= max_days_missing_data and (end_date is None or run_date <= end_date):
             # pipeline to download data
             try:
-                download_pipeline(start_date=start_date, end_date=end_date, n_days=n_days,
+                download_pipeline(start_date=run_date, end_date=run_date, n_days=n_days,
                                   list_countries=[country], include_str='ens00')  # according to JBA, the first day of forecast, all ensembles are the same
                 break
             except FileNotFoundError:
@@ -805,9 +792,7 @@ def process_pipeline_historic(
                         #     exit()
 
                 days_missing_data += 1
-                year_n, month_n, day_n = increment_day(year, month, day, inc_days+days_missing_data)
-                start_date = f'{year_n}_{month_n}_{day_n}'
-                end_date = f'{year_n}_{month_n}_{day_n}'
+                run_date = '_'.join(increment_day(*run_date.split('_'), 1))
                 json_dict['latest_date'].insert(0, "missing_data")
 
         if days_missing_data > max_days_missing_data:
@@ -815,10 +800,14 @@ def process_pipeline_historic(
             print(f'{colorize_text(error_message, "red")}')
             exit()
 
+        if end_date is not None and run_date > end_date:
+            print(f'No day left to process for {country} up to {end_date}')
+            continue
+
         # pipeline to process data
         process_pipeline(
-            start_date=start_date,
-            end_date=end_date,
+            start_date=run_date,
+            end_date=run_date,
             n_days=n_days,
             n_days_since_last_threshold=n_days_since_last_threshold,
             threshold=threshold,
@@ -829,7 +818,7 @@ def process_pipeline_historic(
         )
 
         # update json latest date
-        json_dict['latest_date'].insert(0, end_date)
+        json_dict['latest_date'].insert(0, run_date)
 
         # update json last edited
         json_dict = save_json_last_edit(
@@ -916,14 +905,16 @@ if __name__ == "__main__":
             today = dt.datetime.now()
             start_date = dt.datetime.strptime(args.start_date, '%Y_%m_%d')
             n_days_to_run = (today - start_date).days
+            last_date = today.strftime('%Y_%m_%d')
         else:
             start_date = dt.datetime.strptime(args.start_date, '%Y_%m_%d')
             end_date = dt.datetime.strptime(args.end_date, '%Y_%m_%d')
             n_days_to_run = (end_date - start_date).days + 1
+            last_date = args.end_date
 
         process_pipeline_historic(
             start_date=args.start_date,
-            end_date=args.end_date,
+            end_date=last_date,
             n_days_since_last_threshold=args.n_days_since_last_threshold,
             max_days_missing_data=args.max_days_missing_data,
             threshold=args.agreement_threshold,
@@ -935,6 +926,7 @@ if __name__ == "__main__":
 
         for i in range(n_days_to_run-1):
             process_pipeline_historic(
+                end_date=last_date,
                 n_days_since_last_threshold=args.n_days_since_last_threshold,
                 max_days_missing_data=args.max_days_missing_data,
                 threshold=args.agreement_threshold,
