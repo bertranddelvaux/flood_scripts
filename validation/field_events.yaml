@@ -8,6 +8,12 @@
 #   reported.storm  IBTrACS name when the field attributes the flood to a tropical cyclone
 #   areas_complete  false when the sources found only list part of the affected areas (recall is then a lower bound
 #                   and precision is not meaningful)
+#   category        cyclone | river | flash, from how the field describes the flood (A/B/C comparison report)
+#   report_set      main = scored in the A/B/C comparison report, example = shown but not scored, none = no usable data
+#   expected_events_basin  number of events if each river system counts as one. Systems come from the rivers named in the
+#                   reports, or from the reported districts when no river is named (said in a comment). A cyclone is one
+#                   event in both views (decision D3)
+#   episodes        only when the field reports several distinct floods: name, start, end, areas of each
 #   what_it_tests   which part of the definition the case stresses
 #
 # Sources were collected in Nov 2026; figures vary between sources and should be re-checked against the latest
@@ -17,6 +23,8 @@ cases:
 
   - id: freddy_mwi
     title: Tropical Cyclone Freddy - southern Malawi floods and landslides
+    category: cyclone
+    report_set: none
     country: mwi
     replay: [2023-03-01, 2023-04-10]
     reported:
@@ -25,6 +33,7 @@ cases:
       kind: tc
       storm: FREDDY
       expected_events: 1
+      expected_events_basin: 1
       admin_level: ADM2
       areas: [Balaka, Blantyre, Chikwawa, Chiradzulu, Machinga, Mangochi, Mulanje, Mwanza, Neno, Nsanje, Phalombe, Thyolo, Zomba]
     areas_complete: true
@@ -36,6 +45,8 @@ cases:
 
   - id: freddy_moz
     title: Tropical Cyclone Freddy - Mozambique (landfalls 24 Feb near Vilankulo and 11 Mar near Quelimane)
+    category: cyclone
+    report_set: example
     country: moz
     replay: [2023-02-15, 2023-04-10]
     reported:
@@ -44,6 +55,7 @@ cases:
       kind: tc
       storm: FREDDY
       expected_events: 1     # one disaster in the field, although 2 landfalls 15 days apart -> key question
+      expected_events_basin: 1
       admin_level: ADM1
       areas: [Inhambane, Zambezia]
     areas_complete: false
@@ -54,6 +66,8 @@ cases:
 
   - id: gamane_mdg
     title: Tropical Cyclone Gamane - northern Madagascar
+    category: cyclone
+    report_set: none
     country: mdg
     replay: [2024-03-20, 2024-04-15]
     reported:
@@ -62,6 +76,7 @@ cases:
       kind: tc
       storm: GAMANE
       expected_events: 1
+      expected_events_basin: 1
       admin_level: ADM1
       areas: [Sava, Diana, Analanjirofo, Sofia]
     areas_complete: true
@@ -73,14 +88,17 @@ cases:
 
   - id: chido_moz
     title: Tropical Cyclone Chido - northern Mozambique
+    category: cyclone
+    report_set: main
     country: moz
-    replay: [2024-12-08, 2024-12-31]
+    replay: [2024-12-14, 2024-12-31]   # JBA has nothing before 14 Dec; landfall was on 15 Dec
     reported:
       start: 2024-12-15
       end: 2024-12-25
       kind: tc
       storm: CHIDO
       expected_events: 1
+      expected_events_basin: 1
       admin_level: ADM1
       areas: [Cabo Delgado, Nampula, Niassa]
     areas_complete: true
@@ -91,6 +109,8 @@ cases:
 
   - id: dikeledi_moz
     title: Tropical Cyclone Dikeledi - Nampula, Mozambique
+    category: cyclone
+    report_set: main
     country: moz
     replay: [2025-01-06, 2025-01-31]
     reported:
@@ -99,6 +119,7 @@ cases:
       kind: tc
       storm: DIKELEDI
       expected_events: 1
+      expected_events_basin: 1
       admin_level: ADM1
       areas: [Nampula]
     areas_complete: false
@@ -108,6 +129,8 @@ cases:
 
   - id: jude_moz
     title: Tropical Cyclone Jude - Mozambique
+    category: cyclone
+    report_set: main
     country: moz
     replay: [2025-03-03, 2025-03-31]
     reported:
@@ -116,6 +139,7 @@ cases:
       kind: tc
       storm: JUDE
       expected_events: 1
+      expected_events_basin: 1
       admin_level: ADM1
       areas: [Nampula, Cabo Delgado, Inhambane, Niassa, Sofala, Tete, Zambezia]
     areas_complete: true
@@ -126,6 +150,8 @@ cases:
 
   - id: akosombo_gha
     title: Akosombo / Kpong dam spillage - Lower Volta, Ghana
+    category: river
+    report_set: none
     country: gha
     replay: [2023-09-05, 2023-11-15]
     reported:
@@ -133,6 +159,7 @@ cases:
       end: 2023-10-30
       kind: rain
       expected_events: 1
+      expected_events_basin: 1
       admin_level: ADM2
       areas: [North Tongu, Central Tongu, South Tongu, Anloga, Keta Municipal, Asuogyaman, Shai Osudoku]
     areas_complete: true
@@ -144,6 +171,8 @@ cases:
 
   - id: south_moz_2026
     title: Southern Mozambique floods (Limpopo, Incomati, Umbeluzi, Save, Buzi), January 2026
+    category: river
+    report_set: main
     country: moz
     replay: [2026-01-05, 2026-02-15]
     reported:
@@ -151,6 +180,7 @@ cases:
       end: 2026-02-05
       kind: rain
       expected_events: 1     # reported as ONE national flood disaster across several river systems
+      expected_events_basin: 5     # Limpopo, Incomati, Umbeluzi, Save, Buzi
       admin_level: ADM1
       areas: [Gaza, Maputo, Sofala, Inhambane]
     areas_complete: true
@@ -162,6 +192,8 @@ cases:
 
   - id: lome_tgo_2024
     title: Lome urban floods, 22 and 25 May 2024
+    category: flash
+    report_set: none
     country: tgo
     replay: [2024-05-15, 2024-06-05]
     reported:
@@ -169,6 +201,7 @@ cases:
       end: 2024-05-26
       kind: rain
       expected_events: 1     # one flooding episode in the field; 2 rain spikes 3 days apart -> 1-day gap rule gives 2
+      expected_events_basin: 1
       admin_level: ADM2
       areas: [Golfe, Lomé Commune, Agoè-Nyivé]
     areas_complete: true
@@ -179,6 +212,8 @@ cases:
 
   - id: abidjan_civ_2024
     title: Abidjan floods and landslides, June 2024 (24 deaths)
+    category: flash
+    report_set: none
     country: civ
     replay: [2024-06-01, 2024-06-30]
     reported:
@@ -186,6 +221,7 @@ cases:
       end: 2024-06-20
       kind: rain
       expected_events: 1
+      expected_events_basin: 1
       admin_level: ADM2
       areas: ["District Autonome d'Abidjan"]
     areas_complete: true
@@ -196,6 +232,8 @@ cases:
 
   - id: gulf_guinea_gha_2026
     title: Ghana June 2026 floods - Central Region (19-23 June) then Greater Accra (29 June)
+    category: flash
+    report_set: main
     country: gha
     replay: [2026-06-12, 2026-07-08]
     reported:
@@ -203,8 +241,12 @@ cases:
       end: 2026-06-30
       kind: rain
       expected_events: 2     # two episodes reported separately by NADMO (Central Region, then Accra)
+      expected_events_basin: 2
       admin_level: ADM1
       areas: [Central, Greater Accra]
+      episodes:
+        - {name: Central Region, start: 2026-06-19, end: 2026-06-23, areas: [Central]}
+        - {name: Greater Accra, start: 2026-06-29, end: 2026-06-30, areas: [Greater Accra]}
     areas_complete: false
     what_it_tests: same weather system as Abidjan (country split) and two nearby coastal episodes 6 days apart
     sources:
@@ -214,6 +256,8 @@ cases:
 
   - id: gulf_guinea_civ_2026
     title: Abidjan floods, late June 2026 (Attecoube)
+    category: flash
+    report_set: main
     country: civ
     replay: [2026-06-15, 2026-07-08]
     reported:
@@ -221,6 +265,7 @@ cases:
       end: 2026-07-01
       kind: rain
       expected_events: 1
+      expected_events_basin: 1
       admin_level: ADM2
       areas: ["District Autonome d'Abidjan"]
     areas_complete: true
@@ -228,3 +273,90 @@ cases:
     sources:
       - https://www.africanews.com/amp/2026/07/02/floods-kill-59-in-ivory-coast-since-mid-may-government/
       - https://fr.allafrica.com/stories/202606300211.html
+
+  # ---- added on 16 Dec 2026, chosen before any A/B/C result: largest JBA population impact since 14 Dec 2024 among the
+  # events with a dated field report (northern Ghana, Sep 2025, has a larger impact than Togo but no dated report found)
+
+  - id: honde_mdg
+    title: Tropical Cyclone Honde - south-western Madagascar
+    category: cyclone
+    report_set: main
+    country: mdg
+    replay: [2025-02-20, 2025-03-12]     # JBA has no raster on 12 Mar; Jude reaches the same region on 14-15 Mar
+    reported:
+      start: 2025-02-28
+      end: 2025-03-05
+      kind: tc
+      storm: HONDE
+      expected_events: 1
+      expected_events_basin: 1
+      admin_level: ADM1
+      areas: [Atsimo Andrefana, Menabe, Androy, Anosy]
+    areas_complete: true
+    what_it_tests: cyclone passing about 90 km offshore - is the flood linked to the storm at all?
+    sources:
+      - https://disasterscharter.org/activations/tropical-cyclone-honde-in-madagascar-activation-952-
+      - https://www.gdacs.org/report.aspx?eventtype=TC&eventid=1001152
+      - https://madagascar.unfpa.org/en/publications/situation-report-march-2025
+
+  - id: fytia_mdg
+    title: Tropical Cyclone Fytia - north-western Madagascar
+    category: cyclone
+    report_set: main
+    country: mdg
+    replay: [2026-01-25, 2026-02-12]
+    reported:
+      start: 2026-01-31
+      end: 2026-02-05
+      kind: tc
+      storm: FYTIA
+      expected_events: 1
+      expected_events_basin: 1
+      admin_level: ADM1
+      areas: [Boeny, Melaky, Betsiboka]
+    areas_complete: false                # OCHA: 35 districts in 9 regions, only the worst hit are named
+    what_it_tests: cyclone crossing the island, flooding on both coasts
+    sources:
+      - https://en.wikipedia.org/wiki/Cyclone_Fytia
+      - https://www.unocha.org/publications/report/madagascar/madagascar-humanitarian-impact-tropical-cyclone-fytia-flash-update-no-3-06-february-2026
+
+  - id: mar2026_mwi
+    title: Malawi floods, March 2026
+    category: river
+    report_set: main
+    country: mwi
+    replay: [2026-03-05, 2026-04-20]
+    reported:
+      start: 2026-03-15
+      end: 2026-03-24
+      kind: rain
+      expected_events: 1
+      expected_events_basin: 2     # Shire / Lake Malawi and Lake Chilwa (only the Shire is named; Chilwa from Phalombe, Zomba)
+      admin_level: ADM2
+      areas: [Blantyre, Chikwawa, Chiradzulu, Dedza, Karonga, Lilongwe, Machinga, Mangochi, Mchinji, Mulanje, Mwanza, Neno, Phalombe, Salima, Zomba]
+    areas_complete: true
+    what_it_tests: one week of rain over most of a country, around a lake
+    sources:
+      - https://malawi24.com/2026/03/19/heavy-rains-floods-claims-13-lives-affect-9598-households-in-malawi-dodma/
+      - https://actalliance.org/appeals-rapid-response-funds/rrf-08-2026-response-to-malawi-floods/
+      - https://malawi24.com/2026/03/18/heavy-rains-affect-197-households-in-salima-number-likely-to-rise/
+
+  - id: kara_tgo_2026
+    title: Kara region floods, Togo, October 2026
+    category: river
+    report_set: main
+    country: tgo
+    replay: [2026-09-26, 2026-10-14]
+    reported:
+      start: 2026-09-29
+      end: 2026-10-05
+      kind: rain
+      expected_events: 1
+      expected_events_basin: 1     # no river named; the Kara region drains to the Oti (Volta)
+      admin_level: ADM1
+      areas: [Kara]
+    areas_complete: false
+    what_it_tests: small river flood after weeks of rain
+    sources:
+      - https://www.septentrional.tg/2026/10/05/inondations-dans-la-kara-des-sinistres-et-dimportants-degats-materiels/
+      - https://www.republicoftogo.com/toutes-les-rubriques/societe/pres-d-une-centaine-de-sinistres-dans-la-binah

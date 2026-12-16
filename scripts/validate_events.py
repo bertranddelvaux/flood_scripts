@@ -132,6 +132,8 @@ def main():
         print(open(path).read())
         return
 
+    # settings in the output folder: a run at another basin level must not overwrite the previous one
+    settings = f'L{a.hybas_level}_sep{a.separation_deg:g}_gap{a.max_gap_days}_min{a.min_event_cells}'
     rows = []
     for case in cases:
         iso = case['country']
@@ -148,15 +150,14 @@ def main():
                 continue
             cfg = EventDefinitionConfig(scenario=scen, separation_deg=a.separation_deg, hybas_level=a.hybas_level,
                                         max_gap_days=a.max_gap_days, min_event_cells=a.min_event_cells)
-            tr = rebuild(iso, start, end, cfg, tifs, out_root=os.path.join(OUT_ROOT, case['id']))
+            tr = rebuild(iso, start, end, cfg, tifs, out_root=os.path.join(OUT_ROOT, case['id'], settings))
             row.update(status='ok', **score_case(case, tr.final_events()))
             print(f'  {scen}: {row}')
             rows.append(row)
 
     os.makedirs(RESULTS_FOLDER, exist_ok=True)
     # settings in the name: two runs finishing in the same second must not overwrite each other
-    stamp = (f'{dt.datetime.now():%Y%m%d_%H%M%S}_{"".join(a.scenarios)}'
-             f'_L{a.hybas_level}_sep{a.separation_deg:g}_gap{a.max_gap_days}_min{a.min_event_cells}')
+    stamp = f'{dt.datetime.now():%Y%m%d_%H%M%S}_{"".join(a.scenarios)}_{settings}'
     cols = ['case', 'country', 'scenario', 'status', 'coverage', 'expected', 'n_matched', 'count_error',
             'temporal_iou', 'area_recall', 'area_precision', 'storm_ok', 'noise_events', 'matched_ids']
     csv_path = os.path.join(RESULTS_FOLDER, f'validation_{stamp}.csv')
