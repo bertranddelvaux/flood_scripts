@@ -161,6 +161,20 @@ def process_files_include_exclude(
     return success, empty, bbox, max_band_value
 
 
+def update_event_stats(dict_event: dict, stats: dict) -> None:
+    """
+    Add one more day's stats to an event: the peak flood moves to this day if its severity is higher than the
+    peak's, then each event stat becomes the maximum over the days (the peak is compared before the maximum is taken)
+    """
+    if stats['severity_index_1m'] > dict_event['peak_flood']['stats']['severity_index_1m']:
+        dict_event['peak_flood'] = {
+            'day': dict_event['total_days_event'],
+            'stats': stats
+        }
+    for stat in dict_event['stats']:
+        dict_event['stats'][stat] = max(dict_event['stats'][stat], stats[stat])
+
+
 def run_new_event_definition(country: str, buffer_path: str, year: str, month: str, day: str, scenario: str) -> None:
     """
     Feed the day-0 depth map to the new event definition (events/). Never interrupts the legacy pipeline.
@@ -673,17 +687,7 @@ def process_pipeline(
                                         dict_event['economic_max'] = df_grouped_economic.to_dict(orient='records')
                                         dict_event['economic_total'] = [{key: int(value)} for key, value in pd.DataFrame.from_records(dict_event['economic_max']).sum().items() if key != 'admin_code']
                                 else:
-                                    # update the stats of the event: take the maximum value of each stat
-                                    for stat in dict_event['stats']:
-                                        dict_event['stats'][stat] = max(dict_event['stats'][stat], stats[stat])
-                                    # dict_event['stats'] = {**dict_event['stats'],
-                                    # **stats}
-                                    if stats['severity_index_1m'] > dict_event['stats']['severity_index_1m']:
-                                        dict_event['peak_flood'] = {
-                                            'day': dict_event['total_days_event'],
-                                            'stats': stats
-                                        }
-                                        dict_event['stats']['severity_index_1m'] = stats['severity_index_1m']
+                                    update_event_stats(dict_event, stats)
                                     # if the sum of the numerical values of adm0 is greater than the previous peak
                                     if sum_list_dict(adm0) > sum_list_dict(dict_event['peak_population']['population']) : #TODO!!!!!!!
                                         dict_event['peak_population'] = {
