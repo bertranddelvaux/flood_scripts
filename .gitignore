@@ -3,3 +3,7 @@ graphify-out/
 data_events_v2/
 validation/results/
 .env
+
+# consultancy plan and activity reports: private, kept in the vault
+docs/consultancy_plan_*
+docs/month*_activity_report_*
