@@ -43,6 +43,7 @@ def clean_buffer_impacts(
         list_countries: list[str] = LIST_COUNTRIES,
         n_days: int = N_DAYS,
         geoserver: bool = False,
+        geo_client: GeoServerClient | None = None,
 ) -> None:
     """
     Remove past files which are not day 0, i.e. depth maps whose file name rdYYYYMMDD and feYYYYMMDD are different
@@ -59,6 +60,8 @@ def clean_buffer_impacts(
         # clean buffer folder
         path = os.path.join(DATA_FOLDER, country, RASTER_FOLDER, BUFFER_FOLDER)
         if os.path.exists(path):
+            # depth maps copied into an event folder: their GeoServer layer is the event's day map, keep it
+            event_maps = {f for _, _, files in os.walk(os.path.join(DATA_FOLDER, country, EVENTS_FOLDER)) for f in files}
             for file in os.listdir(path):
                 try:
                     # extract the 8 characters of file name after 'rd' and after 'fe'
@@ -70,7 +73,7 @@ def clean_buffer_impacts(
 
                     if fe > rd or rd < f'{year_last}{month_last}{day_last}':
                         os.remove(os.path.join(path, file))
-                        if geoserver:
+                        if geoserver and file not in event_maps:
 
                             delete_success = geo_client.delete_geotiff(
                                 filename=os.path.join(path, file),
@@ -704,9 +707,10 @@ def process_pipeline(
         year=year,
         month=month,
         day=day,
-        list_countries=LIST_COUNTRIES,
+        list_countries=list_countries,
         n_days=n_days,
         geoserver=geoserver,
+        geo_client=geo_client,
     )
 
 def process_pipeline_historic(
