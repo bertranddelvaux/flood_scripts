@@ -60,6 +60,9 @@ def fetch_impacts(sftp, iso: str, date: dt.date) -> pd.DataFrame:
         if name.endswith('.zip'):
             with zipfile.ZipFile(io.BytesIO(raw)) as z:
                 raw = z.read(z.namelist()[0])
+        if not raw.strip():   # JBA left some empty files in 2022
+            print(f'{iso} {date}: {name} is empty', flush=True)
+            continue
         parts.append(day0_impacts(raw, prefix))
     if not parts:
         return pd.DataFrame()

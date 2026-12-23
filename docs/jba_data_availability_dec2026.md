@@ -3,6 +3,8 @@ title: "JBA Flood Foresight archive: data availability and gaps"
 subtitle: "ARC Flood Explorer · flood event definition validation · 14 December 2026"
 ---
 
+> **Correction, 23 December 2026.** The gap of 11 February – 13 December 2024 does not come from a production problem at JBA. JBA deletes its files when they are about two years old, and these days were still on the server in January 2026. See `jba_missing_data_dec2026.md`, which replaces this report for the state of the archive.
+
 ## Summary
 
 - The JBA SFTP archive has a **complete daily record only from 14 December 2024**. Since then, only two days are missing (12 March 2025 and 11 April 2026), on the same dates in all six countries.
