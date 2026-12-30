@@ -1,0 +1,30 @@
+digraph G {
+  rankdir=LR; nodesep=0.35; ranksep=0.5;
+  graph [fontname="Helvetica", fontsize=13];
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=12, fillcolor="#f3f4f6", color="#6b7280", margin="0.15,0.09"];
+  edge [color="#4b5563", fontname="Helvetica", fontsize=10];
+
+  subgraph cluster_jba {
+    label="Today: unchanged"; style="rounded"; color="#9ca3af";
+    jba [label="JBA flood maps\n(daily, SFTP)"];
+    pipe [label="Flood pipeline\nscripts/pipeline.py"];
+    events [label="Flood events\n(JSON, GeoTIFF)"];
+    jba -> pipe -> events;
+  }
+  versions [label="Version table\nJBA map dates → v4, v5, unknown", fillcolor="#fef3c7", color="#b45309"];
+  versions -> events [label="version of\neach day"];
+
+  subgraph cluster_glofas {
+    label="New: GloFAS check (January). Never opens, changes or closes an event"; style="rounded"; color="#1d4ed8";
+    ewds [label="GloFAS v5 forecast\n(EWDS, once a day)", fillcolor="#dbeafe", color="#1d4ed8"];
+    levels [label="v5 flood levels\nmu, sigma (local copy)", fillcolor="#dbeafe", color="#1d4ed8"];
+    match [label="River cell of\neach basin", fillcolor="#dbeafe", color="#1d4ed8"];
+    check [label="Return period\nper basin and day", fillcolor="#dbeafe", color="#1d4ed8"];
+    ewds -> check; levels -> check [label="same version\nonly"]; match -> check;
+  }
+  report [label="Comparison\nJBA map and GloFAS,\nside by side", fillcolor="#dcfce7", color="#15803d"];
+  events -> report; check -> report;
+  check -> events [style=invis, constraint=false];
+  v4 [label="GloFAS v4\n(past floods, on request,\nuntil Sept 2027)", style="rounded,dashed", fillcolor="white"];
+  v4 -> report [style=dashed];
+}
